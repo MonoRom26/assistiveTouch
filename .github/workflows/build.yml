@@ -1,0 +1,55 @@
+name: Build AssistiveNeonRGB (iOS 14.0 - 16.7.16)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git curl unzip clang lld llvm perl fakeroot dpkg-deb xz-utils
+
+      - name: Set up Theos & Linux iOS Toolchain
+        run: |
+          git clone --recursive https://github.com $HOME/theos
+          mkdir -p $HOME/theos/toolchain/linux/iphone
+          curl -L https://github.com -o toolchain.tar.xz
+          tar -xf toolchain.tar.xz -C $HOME/theos/toolchain/linux/iphone --strip-components=1
+          rm toolchain.tar.xz
+
+      - name: Download iOS 14.5 SDK
+        run: |
+          mkdir -p $HOME/theos/sdks
+          curl -L https://github.com -o sdk.tar.xz
+          tar -xf sdk.tar.xz -C $HOME/theos/sdks
+          rm sdk.tar.xz
+
+      - name: Build Rootful .deb (iOS 14.0 - 14.8.1)
+        env:
+          THEOS: /home/runner/theos
+        run: |
+          make clean package FINALPACKAGE=1
+          mkdir -p release_debs
+          cp packages/*.deb release_debs/AssistiveNeonRGB-Rootful-iOS14.deb
+
+      - name: Build Rootless .deb (iOS 15.0 - 16.7.16)
+        env:
+          THEOS: /home/runner/theos
+        run: |
+          make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          cp packages/*.deb release_debs/AssistiveNeonRGB-Rootless-iOS15-16.deb
+
+      - name: Upload .deb artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AssistiveNeonRGB-iOS14-to-16.7.16
+          path: release_debs/*.deb
