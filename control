@@ -1,0 +1,9 @@
+Package: com.dev.assistiveneonrgb
+Name: AssistiveNeonRGB
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Animated RGB neon full-frame border with outer glow around AssistiveTouch (iOS 14.0 - 16.7.16).
+Maintainer: Developer
+Author: Developer
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000)
