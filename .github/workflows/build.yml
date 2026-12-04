@@ -24,8 +24,9 @@ jobs:
 
       - name: Clone Theos & SDKs
         run: |
-          git clone --recursive --depth=1 https://github.com "$HOME/theos"
-          git clone --depth=1 https://github.com "$HOME/theos-sdks"
+          GH="https://github.com"
+          git clone --recursive --depth=1 "${GH}/theos/theos.git" "$HOME/theos"
+          git clone --depth=1 "${GH}/theos/sdks.git" "$HOME/theos-sdks"
           mkdir -p "$HOME/theos/sdks"
           cp -r "$HOME/theos-sdks/"*.sdk "$HOME/theos/sdks/"
           rm -rf "$HOME/theos-sdks"
@@ -33,8 +34,9 @@ jobs:
       - name: Install Linux iOS Toolchain
         run: |
           mkdir -p "$HOME/theos/toolchain/linux/iphone"
-          TAG=$(curl -s https://github.com | grep '"tag_name"' | cut -d'"' -f4)
-          curl -fL "https://github.com{TAG}/linux-ios-arm64e-clang-toolchain.tar.lzma" -o toolchain.tar.lzma
+          API="https://github.com"
+          DL_URL=$(curl -s "$API" | grep "browser_download_url.*linux-ios-arm64e-clang-toolchain.tar.lzma" | cut -d'"' -f4)
+          curl -fL "$DL_URL" -o toolchain.tar.lzma
           tar -xf toolchain.tar.lzma -C "$HOME/theos/toolchain/linux/iphone" --strip-components=1
           rm toolchain.tar.lzma
 
