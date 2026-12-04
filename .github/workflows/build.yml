@@ -32,11 +32,11 @@ jobs:
           rm -rf "$HOME/theos-sdks"
 
       - name: Install Linux iOS Toolchain
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p "$HOME/theos/toolchain/linux/iphone"
-          API="https://github.com"
-          DL_URL=$(curl -s "$API" | grep "browser_download_url.*linux-ios-arm64e-clang-toolchain.tar.lzma" | cut -d'"' -f4)
-          curl -fL "$DL_URL" -o toolchain.tar.lzma
+          gh release download -R sbingner/llvm-project -p "*linux-ios-arm64e-clang-toolchain*.tar.lzma" -O toolchain.tar.lzma
           tar -xf toolchain.tar.lzma -C "$HOME/theos/toolchain/linux/iphone" --strip-components=1
           rm toolchain.tar.lzma
 
