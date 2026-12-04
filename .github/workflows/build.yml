@@ -24,19 +24,18 @@ jobs:
 
       - name: Set up Theos & Linux iOS Toolchain
         run: |
-          git clone --recursive https://github.com/theos/theos.git $HOME/theos
+          git clone --recursive --depth=1 https://github.com $HOME/theos
           mkdir -p $HOME/theos/toolchain/linux/iphone
-          curl -L https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma -o toolchain.tar.lzma
+          curl -fL https://github.com -o toolchain.tar.lzma
           tar -xf toolchain.tar.lzma -C $HOME/theos/toolchain/linux/iphone --strip-components=1
           rm toolchain.tar.lzma
 
       - name: Download iOS 14.5 SDK
         run: |
+          git clone --depth=1 https://github.com $HOME/theos-sdks
           mkdir -p $HOME/theos/sdks
-          curl -L https://github.com -o sdks.zip
-          unzip -q sdks.zip -d sdks_tmp
-          cp -r sdks_tmp/sdks-master/iPhoneOS14.5.sdk $HOME/theos/sdks/
-          rm -rf sdks.zip sdks_tmp
+          cp -r $HOME/theos-sdks/iPhoneOS14.5.sdk $HOME/theos/sdks/
+          rm -rf $HOME/theos-sdks
 
       - name: Build Rootful .deb (iOS 14.0 - 14.8.1)
         env:
