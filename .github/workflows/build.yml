@@ -50,6 +50,7 @@ jobs:
       - name: Build Rootless .deb (iOS 15.0 - 16.7.16)
         run: |
           export THEOS="$HOME/theos"
+          rm -rf packages/*.deb
           make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           cp packages/*.deb release_debs/AssistiveNeonRGB-Rootless-iOS15-16.deb
 
