@@ -22,30 +22,37 @@ static NSArray *NeonRainbowColors(NSInteger offset) {
     return shifted;
 }
 
-static BOOL IsAssistiveTouchFloatingOrb(UIView *view) {
+static BOOL IsAssistiveTouchTargetView(UIView *view) {
     if (!view || !view.window || view.hidden || view.alpha < 0.05) return NO;
 
     CGRect bounds = view.bounds;
     CGFloat w = bounds.size.width;
     CGFloat h = bounds.size.height;
 
-    // Floating AssistiveTouch orb is ~50x50 to 76x76 pts; expanded menu is > 250x250 pts
-    if (w < 44.0 || w > 90.0 || h < 44.0 || h > 90.0) return NO;
-    if (fabs(w - h) > 2.0) return NO;
+    // Ignore tiny inner icons (< 42pt) and full-screen overlay windows (> 370pt)
+    if (w < 42.0 || h < 42.0 || w > 370.0 || h > 370.0) return NO;
+    // Both floating orb (~60x60) and expanded menu (~290x290) are roughly square
+    if (fabs(w - h) > 15.0) return NO;
+
+    // Prevent double-attaching on nested subviews inside an already-bordered container
+    UIView *parent = view.superview;
+    while (parent) {
+        if (objc_getAssociatedObject(parent, kAssistiveNeonContainerKey)) return NO;
+        parent = parent.superview;
+    }
 
     NSString *clsName = NSStringFromClass([view class]);
-    // Match HNDRockerButton, HNDView, HNDHandView, or rounded container view inside assistivetouchd
-    if ([clsName containsString:@"HNDRocker"] || [clsName isEqualToString:@"HNDView"] || [clsName containsString:@"HNDHand"]) {
+    // Match AssistiveTouch orb, menu container, or backdrop visual effect view
+    if ([clsName containsString:@"HNDRocker"] ||
+        [clsName isEqualToString:@"HNDView"] ||
+        [clsName containsString:@"HNDHand"] ||
+        [clsName containsString:@"HNDMenu"] ||
+        [view isKindOfClass:[UIVisualEffectView class]]) {
         return YES;
     }
 
-    // Fallback: match the primary rounded square backdrop view (cornerRadius >= 10) that doesn't already have a neon parent
-    if (view.layer.cornerRadius >= 10.0) {
-        UIView *parent = view.superview;
-        while (parent) {
-            if (objc_getAssociatedObject(parent, kAssistiveNeonContainerKey)) return NO;
-            parent = parent.superview;
-        }
+    // Match the primary rounded square backdrop view (cornerRadius >= 12)
+    if (view.layer.cornerRadius >= 12.0) {
         return YES;
     }
 
@@ -62,15 +69,19 @@ static void UpdateNeonBorderLayout(UIView *view) {
     CGFloat w = bounds.size.width;
     CGFloat h = bounds.size.height;
 
-    // Hide border temporarily if the view expands into the full 280x280 menu
-    if (w > 95.0 || h > 95.0 || w < 40.0) {
+    if (w < 40.0 || h < 40.0 || w > 375.0 || h > 375.0) {
         container.hidden = YES;
         return;
     }
     container.hidden = NO;
 
-    CGFloat cornerRadius = view.layer.cornerRadius > 0 ? view.layer.cornerRadius : (w * 0.24);
-    CGFloat glowExpand = 5.0;
+    // Match view's actual cornerRadius (orb ~14-18pt, expanded menu ~28-38pt)
+    CGFloat cornerRadius = view.layer.cornerRadius;
+    if (cornerRadius <= 0.0) {
+        cornerRadius = (w > 120.0) ? 32.0 : (w * 0.24);
+    }
+
+    CGFloat glowExpand = (w > 120.0) ? 6.0 : 5.0;
     CGRect glowBounds = CGRectInset(bounds, -glowExpand, -glowExpand);
 
     [CATransaction begin];
@@ -82,15 +93,65 @@ static void UpdateNeonBorderLayout(UIView *view) {
 
     CAShapeLayer *glowMask = (CAShapeLayer *)glowLayer.mask;
     glowMask.frame = glowLayer.bounds;
+    glowMask.lineWidth = (w > 120.0) ? 7.0 : 6.0;
     glowMask.path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(glowLayer.bounds, 3.0, 3.0)
                                               cornerRadius:cornerRadius + 2.0].CGPath;
 
     CAShapeLayer *coreMask = (CAShapeLayer *)coreLayer.mask;
     coreMask.frame = coreLayer.bounds;
+    coreMask.lineWidth = (w > 120.0) ? 3.5 : 3.0;
     coreMask.path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(coreLayer.bounds, 1.5, 1.5)
                                               cornerRadius:cornerRadius].CGPath;
 
     [CATransaction commit];
+}
+
+static void ApplyClockwiseNeonAnimations(CAGradientLayer *layer, NSString *prefix) {
+    // 3x faster duration (1.3s instead of 4.0s)
+    CFTimeInterval duration = 1.3;
+
+    // 1. Color shift animation
+    CAKeyframeAnimation *colorAnim = [CAKeyframeAnimation animationWithKeyPath:@"colors"];
+    colorAnim.values = @[
+        NeonRainbowColors(0),
+        NeonRainbowColors(1),
+        NeonRainbowColors(2),
+        NeonRainbowColors(3),
+        NeonRainbowColors(4),
+        NeonRainbowColors(0)
+    ];
+    colorAnim.duration = duration;
+    colorAnim.repeatCount = HUGE_VALF;
+    colorAnim.removedOnCompletion = NO;
+
+    // 2. Clockwise running flow: Top-Left -> Top-Right -> Bottom-Right -> Bottom-Left -> Top-Left
+    CAKeyframeAnimation *startAnim = [CAKeyframeAnimation animationWithKeyPath:@"startPoint"];
+    startAnim.values = @[
+        [NSValue valueWithCGPoint:CGPointMake(0.0, 0.0)], // Top-Left
+        [NSValue valueWithCGPoint:CGPointMake(1.0, 0.0)], // Top-Right
+        [NSValue valueWithCGPoint:CGPointMake(1.0, 1.0)], // Bottom-Right
+        [NSValue valueWithCGPoint:CGPointMake(0.0, 1.0)], // Bottom-Left
+        [NSValue valueWithCGPoint:CGPointMake(0.0, 0.0)]  // Top-Left
+    ];
+    startAnim.duration = duration;
+    startAnim.repeatCount = HUGE_VALF;
+    startAnim.removedOnCompletion = NO;
+
+    CAKeyframeAnimation *endAnim = [CAKeyframeAnimation animationWithKeyPath:@"endPoint"];
+    endAnim.values = @[
+        [NSValue valueWithCGPoint:CGPointMake(1.0, 1.0)], // Bottom-Right
+        [NSValue valueWithCGPoint:CGPointMake(0.0, 1.0)], // Bottom-Left
+        [NSValue valueWithCGPoint:CGPointMake(0.0, 0.0)], // Top-Left
+        [NSValue valueWithCGPoint:CGPointMake(1.0, 0.0)], // Top-Right
+        [NSValue valueWithCGPoint:CGPointMake(1.0, 1.0)]  // Bottom-Right
+    ];
+    endAnim.duration = duration;
+    endAnim.repeatCount = HUGE_VALF;
+    endAnim.removedOnCompletion = NO;
+
+    [layer addAnimation:colorAnim forKey:[prefix stringByAppendingString:@"Colors"]];
+    [layer addAnimation:startAnim forKey:[prefix stringByAppendingString:@"Start"]];
+    [layer addAnimation:endAnim forKey:[prefix stringByAppendingString:@"End"]];
 }
 
 static void AttachNeonBorderToView(UIView *view) {
@@ -98,7 +159,7 @@ static void AttachNeonBorderToView(UIView *view) {
         UpdateNeonBorderLayout(view);
         return;
     }
-    if (!IsAssistiveTouchFloatingOrb(view)) return;
+    if (!IsAssistiveTouchTargetView(view)) return;
 
     view.layer.masksToBounds = NO;
 
@@ -141,21 +202,8 @@ static void AttachNeonBorderToView(UIView *view) {
 
     UpdateNeonBorderLayout(view);
 
-    CAKeyframeAnimation *colorAnim = [CAKeyframeAnimation animationWithKeyPath:@"colors"];
-    colorAnim.values = @[
-        NeonRainbowColors(0),
-        NeonRainbowColors(1),
-        NeonRainbowColors(2),
-        NeonRainbowColors(3),
-        NeonRainbowColors(4),
-        NeonRainbowColors(0)
-    ];
-    colorAnim.duration = 4.0;
-    colorAnim.repeatCount = HUGE_VALF;
-    colorAnim.removedOnCompletion = NO;
-
-    [glowLayer addAnimation:colorAnim forKey:@"neonGlowCycle"];
-    [coreLayer addAnimation:colorAnim forKey:@"neonCoreCycle"];
+    ApplyClockwiseNeonAnimations(glowLayer, @"neonGlow");
+    ApplyClockwiseNeonAnimations(coreLayer, @"neonCore");
 }
 
 %hook UIView
