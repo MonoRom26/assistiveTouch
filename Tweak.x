@@ -7,14 +7,13 @@ static void *kAssistiveNeonContainerKey = &kAssistiveNeonContainerKey;
 static void *kAssistiveNeonGlowKey      = &kAssistiveNeonGlowKey;
 static void *kAssistiveNeonCoreKey      = &kAssistiveNeonCoreKey;
 
-// Preferences state
 static BOOL kEnabled = YES;
 static BOOL kShowOnMenu = YES;
 static BOOL kIdleDimming = YES;
 static CGFloat kSpeedMultiplier = 3.0;
 static CGFloat kBorderWidth = 3.0;
 static CGFloat kGlowIntensity = 0.65;
-static NSInteger kThemeIndex = 0; // 0: Rainbow, 1: Cyberpunk, 2: Fire, 3: Toxic
+static NSInteger kThemeIndex = 0;
 
 static void LoadPreferences(void) {
     NSArray *paths = @[
@@ -44,7 +43,7 @@ static void LoadPreferences(void) {
 static NSArray *ThemeColors(NSInteger offset) {
     NSArray *base = nil;
     switch (kThemeIndex) {
-        case 1: // Cyberpunk (Cyan / Purple / Magenta)
+        case 1:
             base = @[
                 (id)[UIColor colorWithRed:0.00 green:0.95 blue:1.00 alpha:1.0].CGColor,
                 (id)[UIColor colorWithRed:0.45 green:0.15 blue:1.00 alpha:1.0].CGColor,
@@ -52,7 +51,7 @@ static NSArray *ThemeColors(NSInteger offset) {
                 (id)[UIColor colorWithRed:0.20 green:0.55 blue:1.00 alpha:1.0].CGColor
             ];
             break;
-        case 2: // Fire (Red / Orange / Gold)
+        case 2:
             base = @[
                 (id)[UIColor colorWithRed:1.00 green:0.08 blue:0.12 alpha:1.0].CGColor,
                 (id)[UIColor colorWithRed:1.00 green:0.45 blue:0.00 alpha:1.0].CGColor,
@@ -60,7 +59,7 @@ static NSArray *ThemeColors(NSInteger offset) {
                 (id)[UIColor colorWithRed:1.00 green:0.25 blue:0.05 alpha:1.0].CGColor
             ];
             break;
-        case 3: // Toxic (Emerald / Lime / Cyan)
+        case 3:
             base = @[
                 (id)[UIColor colorWithRed:0.05 green:1.00 blue:0.40 alpha:1.0].CGColor,
                 (id)[UIColor colorWithRed:0.65 green:1.00 blue:0.05 alpha:1.0].CGColor,
@@ -68,7 +67,7 @@ static NSArray *ThemeColors(NSInteger offset) {
                 (id)[UIColor colorWithRed:0.10 green:0.85 blue:0.30 alpha:1.0].CGColor
             ];
             break;
-        default: // Full RGB Rainbow
+        default:
             base = @[
                 (id)[UIColor colorWithRed:1.00 green:0.08 blue:0.45 alpha:1.0].CGColor,
                 (id)[UIColor colorWithRed:1.00 green:0.85 blue:0.05 alpha:1.0].CGColor,
