@@ -4,13 +4,12 @@ ARCHS := arm64 arm64e
 
 include $(THEOS)/makefiles/common.mk
 
-TWEAK_NAME = AssistiveNeonRGB
+BUNDLE_NAME = AssistiveNeonRGBPrefs
 
-AssistiveNeonRGB_FILES = Tweak.x
-AssistiveNeonRGB_CFLAGS = -fobjc-arc -Wno-deprecated-declarations
-AssistiveNeonRGB_FRAMEWORKS = UIKit QuartzCore CoreGraphics
+AssistiveNeonRGBPrefs_FILES = ANRRootListController.m
+AssistiveNeonRGBPrefs_FRAMEWORKS = UIKit
+AssistiveNeonRGBPrefs_PRIVATE_FRAMEWORKS = Preferences
+AssistiveNeonRGBPrefs_INSTALL_PATH = /Library/PreferenceBundles
+AssistiveNeonRGBPrefs_CFLAGS = -fobjc-arc
 
-SUBPROJECTS += AssistiveNeonRGBPrefs
-
-include $(THEOS_MAKE_PATH)/tweak.mk
-include $(THEOS_MAKE_PATH)/aggregate.mk
+include $(THEOS_MAKE_PATH)/bundle.mk
