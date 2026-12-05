@@ -10,4 +10,7 @@ AssistiveNeonRGB_FILES = Tweak.x
 AssistiveNeonRGB_CFLAGS = -fobjc-arc -Wno-deprecated-declarations
 AssistiveNeonRGB_FRAMEWORKS = UIKit QuartzCore CoreGraphics
 
+SUBPROJECTS += AssistiveNeonRGBPrefs
+
 include $(THEOS_MAKE_PATH)/tweak.mk
+include $(THEOS_MAKE_PATH)/aggregate.mk
