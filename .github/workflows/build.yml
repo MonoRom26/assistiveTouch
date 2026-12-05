@@ -15,7 +15,7 @@ jobs:
 
       - name: Normalize line endings (CRLF -> LF)
         run: |
-          sed -i 's/\r$//' control Makefile AssistiveNeonRGB.plist Tweak.x
+          find . -type f \( -name "*.x" -o -name "*.m" -o -name "*.h" -o -name "*.plist" -o -name "Makefile" -o -name "control" \) -exec sed -i 's/\r$//' {} +
 
       - name: Install build dependencies
         run: |
@@ -43,6 +43,7 @@ jobs:
       - name: Build Rootful .deb (iOS 14.0 - 14.8.1)
         run: |
           export THEOS="$HOME/theos"
+          rm -rf packages/*.deb
           make clean package FINALPACKAGE=1
           mkdir -p release_debs
           cp packages/*.deb release_debs/AssistiveNeonRGB-Rootful-iOS14.deb
